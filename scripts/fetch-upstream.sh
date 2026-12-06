@@ -20,7 +20,7 @@ fetch() { # name url tag commit submodules(yes|no)
 
 case "$platform" in
   android) fetch libass-android "$LIBASS_ANDROID_URL" "$LIBASS_ANDROID_TAG" "$LIBASS_ANDROID_COMMIT" yes ;;
-  windows) fetch jdk21u "$TEMURIN_URL" "$TEMURIN_TAG" "$TEMURIN_COMMIT" no ;;
+  windows) ;; # the Windows build produces both archives: libmpv and the Temurin source (Adoptium's own source archive)
   apple) ;; # the Apple build produces every archive it needs
   *) echo "error: unknown platform $platform" >&2; exit 2 ;;
 esac

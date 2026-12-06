@@ -56,7 +56,7 @@ are the normal way and cost nothing.
 
 ## How the Releases are made
 
-The apps' release builds produce their source files in the same run as the app package (for Windows, on a release of the library build),
+The apps' release builds produce their source files in the same run as the app package (for Windows, the Adoptium source archive of the Java runtime is part of it),
 so the versions match. The `Upload sources` workflow in this repository (`.github/workflows/upload-sources.yml`) is started by hand with the
 run's ID or release tag. It checks the files against their checksums,
 adds the upstream archives that the app build does not produce (`upstream/pins.env`, pinned by commit), and compares the result with the

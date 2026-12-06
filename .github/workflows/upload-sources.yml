@@ -18,11 +18,11 @@ on:
         description: Repository (owner/name) whose run produced the artifact
         required: true
       run_id:
-        description: ID of that run (android and apple; not used for windows)
+        description: ID of that run
         required: false
         default: ""
       artifact_name:
-        description: Android and apple, the name of the artifact in that run. Windows, the tag of the (pre)release in the source repository that holds the build
+        description: Name of the artifact in that run
         required: true
       dry_run:
         description: Only compare with the latest Release and write the result to the run summary; create nothing
@@ -72,13 +72,8 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ && "$ARTIFACT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad input" >&2; exit 1; }
-          if [ "$PLATFORM" = windows ]; then
-            # The Windows library build publishes its files, with a SHA256SUMS, on a release of the build repository.
-            gh release download "$ARTIFACT" --repo "$SOURCE_REPO" --dir "$RUNNER_TEMP/artifact"
-          else
-            [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "bad run id" >&2; exit 1; }
-            gh run download "$RUN_ID" --repo "$SOURCE_REPO" --name "$ARTIFACT" --dir "$RUNNER_TEMP/artifact"
-          fi
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "bad run id" >&2; exit 1; }
+          gh run download "$RUN_ID" --repo "$SOURCE_REPO" --name "$ARTIFACT" --dir "$RUNNER_TEMP/artifact"
           ls -R "$RUNNER_TEMP/artifact"
 
       - name: Check and collect
