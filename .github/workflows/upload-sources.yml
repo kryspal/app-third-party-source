@@ -93,7 +93,7 @@ jobs:
           echo "same=false" >> "$GITHUB_OUTPUT"
           # A re-issue is always a new Release.
           if [ -n "$REVISION" ]; then echo "re-issue: no comparison" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          latest="$(gh release list --limit 100 --json tagName,createdAt --jq "map(select(.tagName | test(\"^app-.+-${PLATFORM}(-r[0-9]+)?$\"))) | sort_by(.createdAt) | reverse | .[0].tagName // empty")"
+          latest="$(gh release list --limit 100 --json tagName,publishedAt --jq "map(select(.tagName | test(\"^app-.+-${PLATFORM}(-r[0-9]+)?$\"))) | sort_by(.publishedAt) | reverse | .[0].tagName // empty")"
           if [ -z "$latest" ]; then echo "No earlier Release for $PLATFORM: a new Release would be made." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           mkdir -p "$RUNNER_TEMP/previous"
           gh release download "$latest" --dir "$RUNNER_TEMP/previous"
