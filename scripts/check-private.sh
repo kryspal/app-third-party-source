@@ -5,15 +5,14 @@
 #   directory (upstream code, whose authors' addresses are theirs), and the Release notes.
 #   E-mail addresses: only noreply@kryspal.invalid and addresses at kryspal.net are allowed, plus noreply@anthropic.com inside a whole
 #   "Co-Authored-By: Claude ... <noreply@anthropic.com>" line.
-#   Private strings: one per line in the environment variable PRIVATE_STRINGS (a repository secret: the owner's own domain and
-#   port and similar). It must be set; an empty value fails, so the check can never pass by being switched off.
+#   Private strings (optional): one per line in the environment variable PRIVATE_STRINGS (a repository secret). The owner chose
+#   2026-12-17 to check e-mail addresses only, so without the secret this part is skipped and says so.
 # Nothing found is printed: only the file name and how many lines matched.
 set -euo pipefail
 rel="${1:?release dir}"; notes="${2:?notes file}"
-[ -n "${PRIVATE_STRINGS:-}" ] || { echo "error: PRIVATE_STRINGS is not set; the private-string scan cannot run" >&2; exit 1; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-printf '%s\n' "$PRIVATE_STRINGS" | sed '/^[[:space:]]*$/d' > "$work/private"
-[ -s "$work/private" ] || { echo "error: PRIVATE_STRINGS holds no strings" >&2; exit 1; }
+printf '%s\n' "${PRIVATE_STRINGS:-}" | sed '/^[[:space:]]*$/d' > "$work/private"
+if [ -s "$work/private" ]; then echo "private strings: checked"; else echo "private strings: none set, e-mail check only"; fi
 
 # Our own files: the Release's plain files, what an Apple archive holds outside source/, and the notes.
 : > "$work/list"
@@ -32,7 +31,7 @@ while IFS= read -r f; do
   # else counts as outside the list.
   emails="$(grep -avE '^[[:space:]]*Co-Authored-By: Claude [^<]*<noreply@anthropic\.com>[[:space:]]*$' "$f" \
     | grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -viE '^noreply@kryspal\.invalid$|@kryspal\.net$' | wc -l || true)"
-  priv="$(grep -aciF -f "$work/private" "$f" || true)"
+  priv=0; if [ -s "$work/private" ]; then priv="$(grep -aciF -f "$work/private" "$f" || true)"; fi
   if [ "${emails:-0}" != "0" ] || [ "${priv:-0}" != "0" ]; then
     echo "::error::$name: ${emails:-0} address(es) outside noreply@kryspal.invalid and kryspal.net, ${priv:-0} line(s) with a private string"
     bad=1
