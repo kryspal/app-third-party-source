@@ -3,7 +3,8 @@
 # Fails loudly when a file we write ourselves would publish an address or a name that must stay private.
 #   Scanned: every file of the Release except the upstream archives, the files inside an Apple archive except its source/
 #   directory (upstream code, whose authors' addresses are theirs), and the Release notes.
-#   E-mail addresses: only noreply@kryspal.invalid and addresses at kryspal.net are allowed.
+#   E-mail addresses: only noreply@kryspal.invalid and addresses at kryspal.net are allowed, plus noreply@anthropic.com inside a whole
+#   "Co-Authored-By: Claude ... <noreply@anthropic.com>" line.
 #   Private strings: one per line in the environment variable PRIVATE_STRINGS (a repository secret: the owner's own domain and
 #   port and similar). It must be set; an empty value fails, so the check can never pass by being switched off.
 # Nothing found is printed: only the file name and how many lines matched.
@@ -27,7 +28,10 @@ echo "$notes" >> "$work/list"
 bad=0
 while IFS= read -r f; do
   name="${f#"$work/x/"}"; name="${name#"$rel/"}"
-  emails="$(grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$f" | grep -viE '^noreply@kryspal\.invalid$|@kryspal\.net$' | wc -l || true)"
+  # A whole "Co-Authored-By: Claude ... <noreply@anthropic.com>" trailer line is allowed (as in A12's tf-go); that address anywhere
+  # else counts as outside the list.
+  emails="$(grep -avE '^[[:space:]]*Co-Authored-By: Claude [^<]*<noreply@anthropic\.com>[[:space:]]*$' "$f" \
+    | grep -aoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -viE '^noreply@kryspal\.invalid$|@kryspal\.net$' | wc -l || true)"
   priv="$(grep -aciF -f "$work/private" "$f" || true)"
   if [ "${emails:-0}" != "0" ] || [ "${priv:-0}" != "0" ]; then
     echo "::error::$name: ${emails:-0} address(es) outside noreply@kryspal.invalid and kryspal.net, ${priv:-0} line(s) with a private string"
