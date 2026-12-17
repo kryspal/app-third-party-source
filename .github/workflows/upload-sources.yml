@@ -28,6 +28,10 @@ on:
         description: Only compare with the latest Release and write the result to the run summary; create nothing
         type: boolean
         default: false
+      extra_note:
+        description: Optional extra paragraph for the Release notes (for example which builds it covers); scanned like the rest
+        type: string
+        default: ""
       revision:
         description: Leave empty for the first release of this version and platform; "r2", "r3" and so on for a re-issue
         required: false
@@ -82,6 +86,20 @@ jobs:
           VERSION: ${{ inputs.app_version }}
         run: bash scripts/make-release.sh "$PLATFORM" "$VERSION" "$RUNNER_TEMP/artifact" "$RUNNER_TEMP/release"
 
+      # Owner 2026-12-17 ("一定要严格检查"): our own files and the notes are scanned before anything can be published, dry runs too.
+      - name: Write the notes and scan for private addresses
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          VERSION: ${{ inputs.app_version }}
+          EXTRA: ${{ inputs.extra_note }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PRIVATE_STRINGS: ${{ secrets.PRIVATE_STRINGS }}
+        run: |
+          set -euo pipefail
+          bash scripts/notes.sh "$PLATFORM" "$VERSION" "$RUN_URL" > "$RUNNER_TEMP/notes.md"
+          if [ -n "$EXTRA" ]; then printf '\n%s\n' "$EXTRA" >> "$RUNNER_TEMP/notes.md"; fi
+          bash scripts/check-private.sh "$RUNNER_TEMP/release" "$RUNNER_TEMP/notes.md"
+
       - name: Compare with the latest Release
         id: cmp
         env:
@@ -115,5 +133,4 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          bash scripts/notes.sh "$PLATFORM" "$VERSION" "$RUN_URL" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/release/*
