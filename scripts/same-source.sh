@@ -6,8 +6,10 @@
 #   - plain files (upstream archives, signatures) are compared by SHA-256;
 #   - tar archives are compared by the SHA-256 of every file inside, so a different commit in the archive's name, a different top-level
 #     directory name or different archive timestamps do not count as a difference;
-#   - a commit id of 8 hex digits at the end of an archive's name is ignored when pairing files;
-#   - the manifests and the sums files (MANIFEST*, RELEASE-MANIFEST.txt, SHA256SUMS*) describe one build and are left out.
+#   - a commit id of 8 hex digits at the end of an archive's name is ignored when pairing files, and so is the app version in the name of
+#     the Apple bundle (kryspal-apple-source-<version>.tar.gz);
+#   - the manifests, the sums files and the README (MANIFEST*, RELEASE-MANIFEST.txt, SHA256SUMS*, README.txt) describe one build and are
+#     left out.
 # When in doubt it reports "different", which only means that a new Release is made.
 set -euo pipefail
 a="${1:?release dir a}"; b="${2:?release dir b}"
@@ -20,8 +22,8 @@ describe() { # <dir> <out-file>
   for f in "$dir"/*; do
     [ -f "$f" ] || continue
     name="$(basename "$f")"
-    case "$name" in MANIFEST*|RELEASE-MANIFEST.txt|SHA256SUMS*) continue ;; esac
-    n="$(printf '%s' "$name" | sed -E 's/-[0-9a-f]{8}(\.(tar\.(gz|xz|bz2)|tgz))$/\1/')"
+    case "$name" in MANIFEST*|RELEASE-MANIFEST.txt|SHA256SUMS*|README.txt) continue ;; esac
+    n="$(printf '%s' "$name" | sed -E 's/-[0-9a-f]{8}(\.(tar\.(gz|xz|bz2)|tgz))$/\1/; s/^(kryspal-apple-source)-[0-9][0-9A-Za-z.]*(\.tar\.gz)$/\1\2/')"
     case "$name" in
       *.tar.gz|*.tgz|*.tar.xz|*.tar.bz2)
         tree="$(mktemp -d -p "$work")"

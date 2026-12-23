@@ -62,6 +62,11 @@ run's ID or release tag. It checks the files against their checksums,
 adds the upstream archives that the app build does not produce (`upstream/pins.env`, pinned by commit), and compares the result with the
 latest Release of the same platform (`scripts/same-source.sh`). If the source is the same, it stops and makes no new Release. Otherwise it creates one. It never replaces the files of a Release that exists.
 
+A Release can also be made by hand, outside GitHub Actions, with the same scripts in the same order: `make-release.sh`, `notes.sh`,
+`check-private.sh` and `same-source.sh`. The Apple Releases are made this way since 1.1.0. Their `RELEASE-MANIFEST.txt` says
+"Built from: local", and the notes say that they were uploaded by hand. After publishing, every file is downloaded again and checked
+against its checksum.
+
 ## License
 
 The text and scripts in this repository are licensed under the Apache License 2.0 (see `LICENSE`). The components in the Releases keep
